@@ -1,0 +1,182 @@
+[
+  {
+    "logical": "config/sky_ladder_death_data.luac",
+    "size": 10964,
+    "sha256": "ac371447ae8e1af1c637f8e9219a58a3e36fc1ec40936acd3dba7fe912965f62"
+  },
+  {
+    "logical": "config/sky_ladder_new_data.luac",
+    "size": 14140,
+    "sha256": "8f566965179da96095e3055ad50664dbc82f3ba66d5eb1264d485755389db2a0"
+  },
+  {
+    "logical": "game/godworld/godworld_controller.luac",
+    "size": 4364,
+    "sha256": "092c19ac40e459439c993b76a0266cfb72af054cc07db7c2f29c680687b32e61"
+  },
+  {
+    "logical": "game/godworld/view/godworld_window.luac",
+    "size": 24760,
+    "sha256": "f79db9ad589ca220f9a4475cc526a6dcc48180971699d8aaa10234406c796815"
+  },
+  {
+    "logical": "game/ladderplus/ladderplus_const.luac",
+    "size": 1028,
+    "sha256": "188ae0dff5cc81f15428e0e1bb4b134883177dd9213a3c833868d21dcd0a53a7"
+  },
+  {
+    "logical": "game/ladderplus/ladderplus_controller.luac",
+    "size": 20580,
+    "sha256": "f0bbf968a0a81a1bc968c65e3c29bf145d327bc59d1ffd7bf25db93c49ff76fa"
+  },
+  {
+    "logical": "game/ladderplus/ladderplus_event.luac",
+    "size": 1008,
+    "sha256": "c8750fac5bcd755d9f7dade8f10813b0d0fae99744e4e45ddf4ab7a0093ca3a6"
+  },
+  {
+    "logical": "game/ladderplus/ladderplus_model.luac",
+    "size": 21204,
+    "sha256": "e5455a4b8e13007eac0c1450e973128cdd543c39e632682d47f2570736ab1a82"
+  },
+  {
+    "logical": "game/ladderplus/view/ladderplus_best_window.luac",
+    "size": 4128,
+    "sha256": "2252af3fa4876066178498728ed938c6b9cfaac2db4b004b7d4c99b20065f110"
+  },
+  {
+    "logical": "game/ladderplus/view/ladderplus_buy_window.luac",
+    "size": 9368,
+    "sha256": "6e2a518b92ff3623fb81e724bdc3d0541f6030d26f42b34d190ead2885d038c9"
+  },
+  {
+    "logical": "game/ladderplus/view/ladderplus_challenge_item.luac",
+    "size": 10964,
+    "sha256": "f8a77faee50fc20cd6e4e355eee27529abc9c40377a9ddbb3a2bf75083f6a8f6"
+  },
+  {
+    "logical": "game/ladderplus/view/ladderplus_main_window.luac",
+    "size": 20212,
+    "sha256": "a17b656fc22b0f323a01021094dc0b1dc0e0b103664b9cb4d83751902842f428"
+  },
+  {
+    "logical": "game/ladderplus/view/ladderplus_reward_window.luac",
+    "size": 13176,
+    "sha256": "77416547e6a19767dac680ddd5346c407339982fcabd3ec7baed3a90da807853"
+  },
+  {
+    "logical": "game/soulbeast/soulbeast_const.luac",
+    "size": 9428,
+    "sha256": "a3a3f5e23cd0094f5560cb674bdfd37dd29208d804dcb88e880132cc80285717"
+  },
+  {
+    "logical": "game/soulbeast/view/hero_info_soulbeast_panel.luac",
+    "size": 40520,
+    "sha256": "ec000cfaa6322b73dfcb0c9ad60c83eef385daa705a64f84dcae981e0f866449"
+  },
+  {
+    "logical": "game/soulbeast/view/soulbeast_bag_kind_panel.luac",
+    "size": 17268,
+    "sha256": "dd43e29b0c5345c927aa177e05b545b301f8a7e4683fbe8c9ec968176377f878"
+  },
+  {
+    "logical": "game/soulbeast/view/soulbeast_chose_quality_window.luac",
+    "size": 5224,
+    "sha256": "4c3e0d888f3abb34cec64ee4b5371d9a655ecbd73235fd7bb46b8e563325c4b5"
+  },
+  {
+    "logical": "game/soulbeast/view/soulbeast_library_window.luac",
+    "size": 17436,
+    "sha256": "4ee71d262ed3130506e44b50e64deaed2fbcf46a00d8966766594ac321a8a23a"
+  },
+  {
+    "logical": "game/soulbeast/view/soulbeast_main_window.luac",
+    "size": 9136,
+    "sha256": "45b9f41a432adfc3c2db7aa7057e0cb6a12aad397a820a2b49f3add7cca423ba"
+  },
+  {
+    "logical": "game/soulbeast/view/soulbeast_tips.luac",
+    "size": 39472,
+    "sha256": "92b7372fc82dff69ffe20995b32ae6d19b5a19d664dd43ca003c7115a2ba9803"
+  },
+  {
+    "logical": "game/soulbeastdraw/view/soulbeastdraw_panel.luac",
+    "size": 17676,
+    "sha256": "7804806c44c3721d47874339a86cebd8bf2c29a7c2ff10bd8569afaaa2876665"
+  },
+  {
+    "logical": "game/souldomain/souldomain_const.luac",
+    "size": 3008,
+    "sha256": "47c5aa72c211f5291f1803be3796d2d61087538cdac3d9c03df26b3177a5403e"
+  },
+  {
+    "logical": "game/souldomain/souldomain_controller.luac",
+    "size": 10212,
+    "sha256": "53e5940b911a81a4b44850d28f9ac4217da18342b92512a4ef0f83313bc67bb7"
+  },
+  {
+    "logical": "game/souldomain/souldomain_event.luac",
+    "size": 336,
+    "sha256": "2c2638831c3b16153fa31867c8320db6dea4401adcc8549b3a4cb0856e7ee25f"
+  },
+  {
+    "logical": "game/souldomain/souldomain_model.luac",
+    "size": 10384,
+    "sha256": "c0fc12d203fa147aa3e3c35826b72f0f7a2612cae2b0bfbde7a03d142a8b92e7"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_buff_chose_window.luac",
+    "size": 13588,
+    "sha256": "391ad41ba2ba07c3d2a2b560d0a58566c45109ae605176f0c3b644a3b872a1ec"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_challenge_info_window.luac",
+    "size": 8576,
+    "sha256": "23bf2f2835774782958f9145a9f3f42fd571e11574928bc60e00957ff2469114"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_main_item.luac",
+    "size": 7056,
+    "sha256": "88028c4b7b5c35942d9e34b6bf1a477a58e7a611b7b63ec64bb4d358c189a79d"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_main_window.luac",
+    "size": 33428,
+    "sha256": "b2c57a3908097ebd6e281efc782173fb0bb57fedb515e0c1e9c441d86b520f84"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_result_window.luac",
+    "size": 4268,
+    "sha256": "3673dd0cc3c7c727ca1dd836d2b366b671b6cecfc0fc39797c09125ad992ed30"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_reward_item.luac",
+    "size": 4604,
+    "sha256": "4d7a46a8ff1f4c767ca926e2ca21f1592e6d07832c91003b904d3aa36561071f"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_reward_window.luac",
+    "size": 5556,
+    "sha256": "6c783ecf7c96f4f4cfab4f493d8bace21e7e904a5f88b2527f1102d8db70f4ef"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_switch_window.luac",
+    "size": 3732,
+    "sha256": "ecdae12ae35ea0cfb26ae1e8115bac826b16748198f0febd0b3e2c86f0ad4db2"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_top_window.luac",
+    "size": 4088,
+    "sha256": "c6016cdbdd1d62d37ad79d2e25747ad4d19babe6b6e43fb6a11611485b6d5c2e"
+  },
+  {
+    "logical": "game/souldomain/view/souldomain_up_window.luac",
+    "size": 10008,
+    "sha256": "57c3a5d1af755bb8476652def6fc31df20a9b516df8d3ceb7422962900b7aa6f"
+  },
+  {
+    "logical": "inc_ver.lua",
+    "size": 2773414,
+    "sha256": "91000fe467a9f2a2e97da80bf4a6b41c4d93ee0a131ed694bdd5e136fc1e2d54"
+  }
+]
