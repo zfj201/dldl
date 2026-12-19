@@ -6,7 +6,6 @@ local M = {
 
 local POWER_BASE = 1000
 local POWER_TYPE_RATIO = 2
-local SEGMENT_FLOOR_STEP = 5
 
 local function value(tbl, key)
     if not tbl or key == nil then return nil end
@@ -49,54 +48,87 @@ local function nextState(item, power)
         amount = math.ceil(power * amount / POWER_BASE)
     end
     if item.evt_type == GameplayConst.GameClimbEvtType.Medicine then
-        return power + amount, 0, false
+        return power + amount, 0, 0, amount, false
     end
     if item.evt_type == GameplayConst.GameClimbEvtType.Trap then
-        return math.max(0, power - amount), 0, true
+        local next_power = math.max(0, power - amount)
+        return next_power, 0, amount, 0, true
     end
-    return power, amount, false
+    return power, amount, 0, 0, false
 end
 
 local function better(a, b)
     if not a or #a.path == 0 then return false end
     if not b or #b.path == 0 then return true end
+
+    -- The activity ranks by floor. A route that reaches a higher floor wins
+    -- even when it has an unavoidable trap on the way.
     if a.end_floor ~= b.end_floor then return a.end_floor > b.end_floor end
-    if a.has_trap ~= b.has_trap then return not a.has_trap end
+
+    -- Preserve long-term progression at equal height. Bosses and accumulated
+    -- enemy value represent rewards gained on the route.
+    if a.bosses ~= b.bosses then return a.bosses > b.bosses end
     if a.final_power ~= b.final_power then return a.final_power > b.final_power end
     if a.exp ~= b.exp then return a.exp > b.exp end
+
+    -- These are risk tie-breakers only. A trap is allowed when it buys a better
+    -- reachable height, boss reward, or future soul-power state.
+    if a.trap_loss ~= b.trap_loss then return a.trap_loss < b.trap_loss end
+    if a.traps ~= b.traps then return a.traps < b.traps end
     return #a.path > #b.path
 end
 
-local function search(floor, clod_id, power, exp, has_trap, target, floors, cfg)
+local function terminal(floor, power, exp, bosses, trap_loss, traps)
+    return {
+        path = {},
+        end_floor = floor,
+        final_power = power,
+        exp = exp,
+        bosses = bosses,
+        trap_loss = trap_loss,
+        traps = traps,
+    }
+end
+
+local function search(floor, clod_id, power, exp, bosses, trap_loss, traps, target, floors, cfg)
     if floor >= target then
-        return {path = {}, end_floor = floor, final_power = power, exp = exp, has_trap = has_trap}
+        return terminal(floor, power, exp, bosses, trap_loss, traps)
     end
+
     local next_floor = floors[floor + 1]
     if not next_floor or not next_floor.clod_list then
-        return {path = {}, end_floor = floor, final_power = power, exp = exp, has_trap = has_trap}
+        return terminal(floor, power, exp, bosses, trap_loss, traps)
     end
+
     local best
     for _, raw in ipairs(next_floor.clod_list) do
         local item = node(floor + 1, raw, cfg)
         if item.evt_type ~= 0 and (clod_id == 0 or linked(clod_id, item.clod_id, cfg)) then
+            -- An enemy that cannot be defeated is not a route. Including it as
+            -- a blocked prefix can make a fake path look profitable later.
             local can_pass = not GameplayConst.isEnemyEvt(item.evt_type) or power > item.event_power
             if can_pass then
-                local next_power, add_exp, trap = nextState(item, power)
-                local sub = search(item.floor, item.clod_id, next_power, exp + add_exp,
-                    has_trap or trap, target, floors, cfg)
+                local next_power, add_exp, add_trap_loss, _, is_trap = nextState(item, power)
+                local add_boss = item.evt_type == GameplayConst.GameClimbEvtType.EnemyLeader and 1 or 0
+                local sub = search(item.floor, item.clod_id, next_power,
+                    exp + add_exp, bosses + add_boss, trap_loss + add_trap_loss,
+                    traps + (is_trap and 1 or 0), target, floors, cfg)
                 local candidate = {
                     path = {item},
                     end_floor = sub.end_floor,
                     final_power = sub.final_power,
                     exp = sub.exp,
-                    has_trap = sub.has_trap,
+                    bosses = sub.bosses,
+                    trap_loss = sub.trap_loss,
+                    traps = sub.traps,
                 }
                 for _, child in ipairs(sub.path) do candidate.path[#candidate.path + 1] = child end
                 if better(candidate, best) then best = candidate end
             end
         end
     end
-    return best or {path = {}, end_floor = floor, final_power = power, exp = exp, has_trap = has_trap}
+
+    return best or terminal(floor, power, exp, bosses, trap_loss, traps)
 end
 
 function M.buildPlan(climb_info, floor_list, cfg)
@@ -111,13 +143,14 @@ function M.buildPlan(climb_info, floor_list, cfg)
         if floor > max_floor then max_floor = floor end
     end
     if max_floor <= current_floor then return nil end
-    local step = tonumber(cfg and cfg.segment_step) or SEGMENT_FLOOR_STEP
-    if step <= 0 then step = SEGMENT_FLOOR_STEP end
-    local target = math.floor(current_floor / step) * step + step
-    if target > max_floor then target = max_floor end
-    local plan = search(current_floor, current_clod, current_power, 0, false, target, floors, cfg)
+
+    -- Plan through every currently visible floor. The runner still sends one
+    -- step at a time and replans after each server update, so this gives each
+    -- decision a forward-looking horizon without assuming hidden future maps.
+    local plan = search(current_floor, current_clod, current_power, 0, 0, 0, 0,
+        max_floor, floors, cfg)
     if not plan or #plan.path == 0 then return nil end
-    plan.target_floor = target
+    plan.target_floor = max_floor
     return plan
 end
 
