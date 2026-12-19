@@ -52,6 +52,54 @@ function M.install(Gifts, Actions, GameActions, Training, GameTraining, Quests, 
     local TICKET_KEY = 9021
     local FISH_KEY = 9022
     local custom, patches, clock = {}, {}, GlobalTimeTicket:getInstance()
+
+    -- Some live hot-update bundles removed the native id=8 entry from
+    -- FunctionData while MainuiConst and iconClickHandle still retain it.
+    -- Restore that data at the extension boundary and let the native
+    -- MainuiController create the icon through its normal path.
+    local HELPER_ICON_ID = (MainuiConst and MainuiConst.icon and MainuiConst.icon.simplify) or 8
+    local helper_icon_fix = {id = HELPER_ICON_ID, config = nil, injected = false, main = nil, added = false}
+    local function repairHelperIcon()
+        local data = rawget(_G, 'FunctionData')
+        if type(data) ~= 'table' or type(data.data_info) ~= 'table' then return false end
+        local config = data.data_info[HELPER_ICON_ID]
+        if config == nil then
+            config = {id=HELPER_ICON_ID, name='icon_simplify', icon_name='小助手', icon_res='icon_7',
+                type=4, index=6, activate={{'open_day_five',30},{'lev',60}}, open_type=1, res_type=1,
+                icon_effect='', is_verifyios=1, desc='开服30天,主角等级达到60级', is_show=1,
+                is_limit_action=0, other_icon_res='', is_show_no_open=0, entrancegroup_action_list={}}
+            data.data_info[HELPER_ICON_ID] = config
+            helper_icon_fix.injected = true
+        end
+        helper_icon_fix.config = config
+        local main = MainuiController and MainuiController:getInstance()
+        if type(main) ~= 'table' or type(main.function_list) ~= 'table' then return false end
+        helper_icon_fix.main = main
+        if main.function_list[HELPER_ICON_ID] ~= nil then
+            helper_icon_fix.added = false
+            return true
+        end
+        if type(main.addFunctionIconById) ~= 'function' or main.mainui == nil then return false end
+        local ok, ret = pcall(function() return main:addFunctionIconById(HELPER_ICON_ID) end)
+        if ok and ret ~= false and main.function_list[HELPER_ICON_ID] ~= nil then
+            helper_icon_fix.added = true
+            return true
+        end
+        return false
+    end
+    repairHelperIcon()
+    local function cleanupHelperIcon()
+        if helper_icon_fix.added and helper_icon_fix.main and type(helper_icon_fix.main.removeFunctionIconById)=='function'
+                and helper_icon_fix.main.function_list and helper_icon_fix.main.function_list[HELPER_ICON_ID] then
+            pcall(function() helper_icon_fix.main:removeFunctionIconById(HELPER_ICON_ID) end)
+        end
+        local data = rawget(_G, 'FunctionData')
+        if helper_icon_fix.injected and type(data)=='table' and type(data.data_info)=='table'
+                and data.data_info[HELPER_ICON_ID] == helper_icon_fix.config then
+            data.data_info[HELPER_ICON_ID] = nil
+        end
+    end
+
     local function roleKey()
         local role = RoleController:getInstance():getRoleVo()
         if not role or not role.rid or not role.srv_id then return nil end
@@ -496,6 +544,7 @@ function M.install(Gifts, Actions, GameActions, Training, GameTraining, Quests, 
         OneKeyBurdenConst.SimplifyTypeList[REWARD_TYPE]=reward_rows
     end
     local installation = {reward_type=Supplies and REWARD_TYPE or nil,runner = runner, specs = specs, actions=action_runner,training=training_runner,quests=quest_runner,extras=extra_runner,recast=recast_runner,supplies=supply_runner, version = Extras and 'daily_extras_v1' or Quests and 'daily_quests_v3' or Training and 'daily_training_v8' or (Actions and 'daily_actions_v2' or 'daily_gifts_v1')}
+    installation.repairHelperIcon = repairHelperIcon
     -- 自动重挂只撤销仍属于我们的包装/条目，不覆盖后来接入的其他包装。
     -- 停止回调，但保留用户设置和未确认消费记录。
     function installation.detach()
@@ -516,6 +565,7 @@ function M.install(Gifts, Actions, GameActions, Training, GameTraining, Quests, 
             if spec and list[i]==spec.row then table.remove(list,i) end
         end
         removeRewardCategory()
+        cleanupHelperIcon()
         active_install=nil
     end
     function installation.uninstall()
@@ -557,6 +607,7 @@ function M.install(Gifts, Actions, GameActions, Training, GameTraining, Quests, 
         for i = #patches, 1, -1 do local p = patches[i]; rawset(p.obj,p.key,p.own) end
         for i = #list, 1, -1 do if custom[list[i].id] then table.remove(list, i) end end
         removeRewardCategory()
+        cleanupHelperIcon()
         active_install = nil
     end
     active_install = installation
@@ -574,6 +625,7 @@ function M.install(Gifts, Actions, GameActions, Training, GameTraining, Quests, 
         end
         removeRewardCategory()
         cleanup()
+        cleanupHelperIcon()
         error(install_result)
     end
     return install_result
