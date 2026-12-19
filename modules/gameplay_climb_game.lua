@@ -73,8 +73,11 @@ function M.bind(Gameplay, installed)
 
     local function patch(obj, name, wrapper)
         if not obj or type(obj[name]) ~= 'function' then return end
+        -- The game keeps many controller methods on a base class. Read the
+        -- resolved method for the wrapper, and keep rawget only for restore.
+        local old = obj[name]
         local own = rawget(obj, name)
-        local new = wrapper(own)
+        local new = wrapper(old)
         obj[name] = new
         patches[#patches + 1] = {obj = obj, name = name, own = own, new = new}
     end
