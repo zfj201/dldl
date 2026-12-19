@@ -8,8 +8,8 @@ android {
         applicationId = "com.zfj.dldlextension"
         minSdk = 29
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.6.16"
+        versionCode = 25
+        versionName = "0.6.17"
         buildConfigField("int", "PROBE_STAGE", providers.gradleProperty("probeStage").getOrElse("5"))
     }
     buildFeatures { buildConfig = true }

@@ -6,6 +6,7 @@ local M = {
 
 local POWER_BASE = 1000
 local POWER_TYPE_RATIO = 2
+local SEGMENT_FLOOR_STEP = 5
 
 local function value(tbl, key)
     if not tbl or key == nil then return nil end
@@ -32,13 +33,15 @@ end
 
 local function node(floor, clod, cfg)
     local event_id = tonumber(clod.event_id) or 0
+    local evt_type = eventType(event_id, cfg)
+    if evt_type == 0 and event_id >= 1 and event_id <= 5 then evt_type = event_id end
     return {
         floor = floor,
         clod_id = tonumber(clod.clod_id) or 0,
         event_id = event_id,
         event_power = tonumber(clod.event_power) or 0,
         power_type = tonumber(clod.power_type) or 0,
-        evt_type = eventType(event_id, cfg),
+        evt_type = evt_type,
     }
 end
 
@@ -135,7 +138,7 @@ function M.buildPlan(climb_info, floor_list, cfg)
     if not climb_info or not floor_list then return nil end
     local current_floor = tonumber(climb_info.floor) or 0
     local current_clod = tonumber(climb_info.clod_id) or 0
-    local current_power = tonumber(climb_info.power) or 0
+    local current_power = tonumber(climb_info.power or climb_info.combat_power or climb_info.fight) or 0
     local floors, max_floor = {}, current_floor
     for _, item in ipairs(floor_list) do
         local floor = tonumber(item.floor) or 0
@@ -144,13 +147,16 @@ function M.buildPlan(climb_info, floor_list, cfg)
     end
     if max_floor <= current_floor then return nil end
 
-    -- Plan through every currently visible floor. The runner still sends one
-    -- step at a time and replans after each server update, so this gives each
-    -- decision a forward-looking horizon without assuming hidden future maps.
+    -- Plan a short visible segment, then replan after the server confirms one
+    -- ordinary climb step. This keeps the decision local to the current map.
+    local step = tonumber(cfg and cfg.segment_step) or SEGMENT_FLOOR_STEP
+    if step <= 0 then step = SEGMENT_FLOOR_STEP end
+    local target = math.floor(current_floor / step) * step + step
+    if target > max_floor then target = max_floor end
     local plan = search(current_floor, current_clod, current_power, 0, 0, 0, 0,
-        max_floor, floors, cfg)
+        target, floors, cfg)
     if not plan or #plan.path == 0 then return nil end
-    plan.target_floor = max_floor
+    plan.target_floor = target
     return plan
 end
 

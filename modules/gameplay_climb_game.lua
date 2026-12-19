@@ -1,6 +1,19 @@
 -- Runtime adapter and limited-activity task for 登神长阶.
 -- Keep a dedicated row ID. Herb uses -2101768 in the same limited-activity category.
 local M = {TYPE = -2101770, POS = -2101767}
+local reasons = {
+    connection_unavailable = '连接不可用',
+    not_open = '活动未开放或已结束',
+    activity_data_timeout = '活动数据加载超时',
+    search_timeout = '魂兽探索响应超时',
+    search_result_unconfirmed = '魂兽探索结果待确认',
+    climb_data_timeout = '攀登地图加载超时',
+    no_path = '当前没有可执行的攀登路径',
+    climb_step_rejected = '攀登请求被服务器拒绝',
+    climb_result_timeout = '攀登结果确认超时',
+    runtime_error = '执行异常',
+    cancelled = '已中断',
+}
 
 function M.bind(Gameplay, installed)
     local controller = GameplayController:getInstance()
@@ -13,7 +26,6 @@ function M.bind(Gameplay, installed)
     local window
     local timer
     local active
-
     local row = {
         id = M.POS,
         title = '登神长阶·魂兽探索与长期最优攀登',
@@ -98,6 +110,63 @@ function M.bind(Gameplay, installed)
         return 0
     end
 
+    local function fallbackNode(info, floor_list)
+        local current_floor = tonumber(info and info.floor) or 0
+        local current_power = tonumber(info and (info.power or info.combat_power or info.fight)) or 0
+        local next_floor, next_list
+        for _, floor_info in ipairs(floor_list or {}) do
+            local floor = tonumber(floor_info.floor) or 0
+            if floor > current_floor and (not next_floor or floor < next_floor) then
+                next_floor = floor
+                next_list = floor_info.clod_list
+            end
+        end
+        if not next_list then return nil end
+        local chosen
+        for _, raw in ipairs(next_list) do
+            local event_id = tonumber(raw.event_id) or 0
+            local event = tonumber(raw.event_type) or 0
+            local power = tonumber(raw.event_power or raw.power or raw.fight) or 0
+            local enemy = event ~= 0 and GameplayConst.isEnemyEvt(event)
+            if not enemy or current_power > power then
+                local candidate = {floor = next_floor, clod_id = tonumber(raw.clod_id) or 0,
+                    event_id = event_id, event_power = power, power_type = tonumber(raw.power_type) or 0,
+                    evt_type = event}
+                if not chosen or candidate.evt_type == GameplayConst.GameClimbEvtType.Medicine then
+                    chosen = candidate
+                    if candidate.evt_type == GameplayConst.GameClimbEvtType.Medicine then break end
+                end
+            end
+        end
+        return chosen
+    end
+
+    local function requestClimbStep(a, info)
+        local floor_list = model:getFloorList()
+        local plan = Gameplay.buildPlan(info, floor_list)
+        local node = plan and plan.path[1] or fallbackNode(info, floor_list)
+        if not node or not node.clod_id or node.clod_id == 0 then
+            finish('partial', 'no_path')
+            return
+        end
+        -- The planner already checks stage connectivity and combat power using
+        -- the live map. The client's convenience predicates can lag one packet
+        -- behind, so they are not used as an additional gate here.
+        a.step_floor = node.floor
+        a.step_clod = node.clod_id
+        a.previous_floor = tonumber(info.floor) or 0
+        a.step_ack = false
+        a.step_rejected = false
+        a.info_seen = false
+        a.map_seen = false
+        a.refresh_requested = false
+        a.phase = 'climb_request'
+        a.deadline = now() + 8
+        -- This is the normal manual climb protocol. It does not enter the
+        -- official auto runner and does not require 神行特权.
+        controller:send15133(node.clod_id)
+    end
+
     local function step()
         local a = active
         if not a then return end
@@ -157,9 +226,15 @@ function M.bind(Gameplay, installed)
         end
 
         if a.phase == 'refresh' then
+            if not a.refresh_requested then
+                a.refresh_requested = true
+                controller:send15131()
+            end
             local energy = info and tonumber(info.energy) or nil
             if energy and energy < a.last_energy then
                 a.phase = 'search'
+                a.refresh_requested = false
+                a.deadline = now() + 8
                 return
             end
             if now() >= a.deadline then
@@ -175,27 +250,44 @@ function M.bind(Gameplay, installed)
                 end
                 return
             end
-            if not model:getAutoPrivilegeStatus() then
-                finish('partial', 'auto_privilege_required')
-                return
-            end
-            local runner = controller:getAutoRunner()
-            if not runner then
-                finish('error', 'auto_runner_unavailable')
-                return
-            end
-            if not runner:isRunning() then
-                if not runner:start() then
-                    finish('partial', 'auto_start_rejected')
-                    return
-                end
-            end
-            a.phase = 'climb_running'
+            requestClimbStep(a, info)
             return
         end
 
-        if a.phase == 'climb_running' and not controller:isAutoClimbing() then
-            finish('done', 'climb_finished')
+        if a.phase == 'climb_request' then
+            local floor = info and tonumber(info.floor) or nil
+            if a.step_rejected then
+                finish('partial', 'climb_step_rejected')
+                return
+            end
+            if a.step_ack or (floor and floor > a.previous_floor) then
+                a.phase = 'climb_refresh'
+                a.refresh_requested = false
+                a.deadline = now() + 8
+                return
+            end
+            if now() >= a.deadline then
+                finish('partial', 'climb_result_timeout')
+            end
+            return
+        end
+
+        if a.phase == 'climb_refresh' then
+            if not a.refresh_requested then
+                a.refresh_requested = true
+                controller:send15131()
+                controller:send15132()
+            end
+            local floor = info and tonumber(info.floor) or nil
+            if a.info_seen and a.map_seen and floor and floor >= a.step_floor then
+                a.phase = 'climb_open'
+                a.refresh_requested = false
+                a.deadline = now() + 8
+                return
+            end
+            if now() >= a.deadline then
+                finish('partial', 'climb_result_timeout')
+            end
         end
     end
 
@@ -233,19 +325,42 @@ function M.bind(Gameplay, installed)
         end
     end)
 
+    -- Manual climbing uses the normal 15133 protocol. The official runner is
+    -- deliberately never started, so 神行特权 is not part of this task.
+    patch(controller, 'on15133', function(old)
+        return function(obj, data)
+            old(obj, data)
+            if not active or active.phase ~= 'climb_request' or not data then return end
+            local code = tonumber(data.code)
+            if data.code == TRUE or code == 1 then
+                active.step_ack = true
+            elseif code == 0 then
+                active.step_rejected = true
+            end
+        end
+    end)
+
     -- The result event is followed by a fresh 15131 query so the next batch
     -- uses the server-confirmed remaining energy.
     local result_binding = global_event:Bind(GameplayEvent.OnClimbSoulRingResultUpdate, function()
         if active and active.phase == 'search' and active.search_inflight then
             active.search_inflight = false
             active.phase = 'refresh'
+            active.refresh_requested = false
             active.deadline = now() + 8
-            controller:send15131()
         end
     end)
-    local climb_binding = global_event:Bind(GameplayEvent.OnGameplayAutoClimbStateChange, function(running)
-        if active and active.phase == 'climb_running' and running == false then
-            finish('done', 'climb_finished')
+    local info_binding = global_event:Bind(GameplayEvent.OnGameClimbInfoUpdate, function()
+        if active and active.phase == 'climb_refresh' then
+            local info = model:getClimbInfo()
+            if info and active.step_floor and tonumber(info.floor) >= active.step_floor then
+                active.info_seen = true
+            end
+        end
+    end)
+    local map_binding = global_event:Bind(GameplayEvent.OnGameClimbMapListUpdate, function()
+        if active and active.phase == 'climb_refresh' then
+            active.map_seen = model:getFloorList() ~= nil
         end
     end)
 
@@ -340,7 +455,7 @@ function M.bind(Gameplay, installed)
                     cc.p(20, cell.Height - 48), 2, nil, 570):addTo(cell.root_wnd)
             end
             local result = data.gameplay_climb or {}
-            local text = result.reason or (active and '执行中' or '尚未执行')
+            local text = reasons[result.reason] or result.reason or (active and '执行中' or '尚未执行')
             if result.status == 'done' then text = '已完成：' .. text end
             cell.limited_label:setVisible(true)
             cell.limited_label:setString(text)
@@ -350,7 +465,8 @@ function M.bind(Gameplay, installed)
     local old_detach = installed.detach
     installed.detach = function()
         global_event:UnBind(result_binding)
-        global_event:UnBind(climb_binding)
+        global_event:UnBind(info_binding)
+        global_event:UnBind(map_binding)
         restore()
         if rawget(_G, 'GameplayClimbAutoPlanner') == Gameplay then
             rawset(_G, 'GameplayClimbAutoPlanner', old_planner)
