@@ -1,5 +1,6 @@
 -- Runtime adapter and limited-activity task for 登神长阶.
-local M = {TYPE = -2101770, POS = -2101768}
+-- Keep a dedicated row ID. Herb uses -2101768 in the same limited-activity category.
+local M = {TYPE = -2101770, POS = -2101767}
 
 function M.bind(Gameplay, installed)
     local controller = GameplayController:getInstance()
